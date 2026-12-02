@@ -1,0 +1,32 @@
+name: daily-report
+on:
+  schedule:
+    - cron: '0 16 * * *' # 23:00 WIB
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: daily-report
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Write report
+        id: r
+        continue-on-error: true # still commit the report (it contains the error text)
+        env:
+          MAYAR_API_KEY: ${{ secrets.MAYAR_API_KEY }}
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: node scripts/report.mjs
+      - name: Commit report
+        run: |
+          git config user.name "report-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports
+          git diff --cached --quiet || (git commit -m "report $(date -u +%F)" && git pull --rebase && git push)
+      - name: Fail if report had errors
+        if: steps.r.outcome == 'failure'
+        run: exit 1

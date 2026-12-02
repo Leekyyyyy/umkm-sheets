@@ -1,0 +1,21 @@
+{
+  "name": "umkm-sheets",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node scripts/test-templates.mjs",
+    "build": "node scripts/build-site.mjs && node scripts/check.mjs",
+    "templates": "node scripts/build-templates.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "hyperformula": "^3.5.0"
+  }
+}

@@ -1,0 +1,37 @@
+name: uptime
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: uptime
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Check site pages and Mayar checkout links
+        run: |
+          node --input-type=module -e "
+          import { products, site } from './products/catalog.mjs';
+          const urls = [site.url + '/', ...products.map(p => site.url + '/p/' + p.slug + '.html'), ...products.map(p => p.mayarUrl).filter(Boolean)];
+          const bad = [];
+          for (const u of urls) {
+            let ok = false;
+            for (let i = 0; i < 2 && !ok; i++) { try { ok = (await fetch(u, { redirect: 'follow' })).ok; } catch {} if (!ok) await new Promise(r => setTimeout(r, 20000)); }
+            if (!ok) bad.push(u);
+          }
+          if (bad.length) { console.log(bad.join('\n')); process.exit(1); }
+          console.log('all up:', urls.length);" > down.txt || echo FAILED >> down.txt
+          cat down.txt
+      - name: Open issue if something is down (one open issue at a time)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          grep -q FAILED down.txt || exit 0
+          open=$(gh issue list --state open --search "Site or checkout down in:title" --json number -q length)
+          [ "$open" != "0" ] || gh issue create --title "Site or checkout down" --body "$(cat down.txt)"
+          exit 1
